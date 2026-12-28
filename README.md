@@ -4,6 +4,7 @@
 <h1 align="center">LocalSend SwiftUI</h1>
 <p align="center">A native iOS client rebuild for LocalSend.</p>
 <p align="center"><strong>SwiftUI · Swift · Rust · FFI</strong></p>
+[![Platform](https://img.shields.io/badge/platform-iOS-lightgrey?style=for-the-badge&logo=apple)](#requirements)
 
 ⸻
 
