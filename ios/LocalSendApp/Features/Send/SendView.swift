@@ -1,12 +1,19 @@
 import SwiftUI
 
 struct SendView: View {
+    @State private var viewModel = SendViewModel()
+
     var body: some View {
-        ContentUnavailableView(
-            "Ready to send",
-            systemImage: "paperplane",
-            description: Text("The file selection interface will be added in the next step.")
-        )
+        VStack(spacing: 16) {
+            Text("Selected Files")
+                .font(.headline)
+
+            Text("Files: \(viewModel.selectedCount)")
+
+            Text("Total Size: \(viewModel.totalSize) bytes")
+                .foregroundStyle(.secondary)
+        }
+        .padding()
         .navigationTitle("Send")
         .navigationBarTitleDisplayMode(.large)
     }
