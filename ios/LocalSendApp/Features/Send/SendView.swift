@@ -33,20 +33,27 @@ struct SendView: View {
             } else {
                 List {
                     ForEach(viewModel.selectedFiles) { file in
-                        HStack {
-                            Image(systemName: "doc")
-                                .foregroundStyle(.secondary)
+    HStack {
+        Image(systemName: "doc")
+            .foregroundStyle(.secondary)
 
-                            VStack(alignment: .leading) {
-                                Text(file.name)
-                                    .font(.body)
+        VStack(alignment: .leading) {
+            Text(file.name)
+                .font(.body)
 
-                                Text("\(file.size) bytes")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                    }
+            Text("\(file.size) bytes")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+        Button(role: .destructive) {
+            viewModel.remove(id: file.id)
+        } label: {
+            Label("Delete", systemImage: "trash")
+        }
+    }
+                                                     }
                 }
                 .listStyle(.plain)
             }
