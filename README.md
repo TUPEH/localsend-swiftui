@@ -1,5 +1,5 @@
  <p align="center">
-  <img src="assets/localsend-swiftui-logo.jpg" alt="LocalSend SwiftUI" width="180" />
+  <img src="assets/localsend-swiftui-logo.png" alt="LocalSend SwiftUI" width="180" />
 </p>
 <h1 align="center">LocalSend SwiftUI</h1>
 <p align="center">A native iOS client rebuild for LocalSend.</p>
