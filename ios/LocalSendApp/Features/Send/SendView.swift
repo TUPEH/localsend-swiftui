@@ -1,8 +1,10 @@
-
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct SendView: View {
     @State private var viewModel = SendViewModel()
+    @State private var isImporterPresented = false
+    @State private var importError: String?
 
     var body: some View {
         VStack(spacing: 16) {
@@ -13,6 +15,12 @@ struct SendView: View {
 
             Text("Total Size: \(viewModel.totalSize) bytes")
                 .foregroundStyle(.secondary)
+
+            Button {
+                isImporterPresented = true
+            } label: {
+                Label("Select Files", systemImage: "plus")
+            }
 
             Divider()
 
@@ -46,5 +54,37 @@ struct SendView: View {
         .padding()
         .navigationTitle("Send")
         .navigationBarTitleDisplayMode(.large)
+        .fileImporter(
+            isPresented: $isImporterPresented,
+            allowedContentTypes: [.item],
+            allowsMultipleSelection: true
+        ) { result in
+            switch result {
+            case .success(let urls):
+                for url in urls {
+                    do {
+                        try viewModel.add(url: url)
+                    } catch {
+                        importError = error.localizedDescription
+                    }
+                }
+
+            case .failure(let error):
+                importError = error.localizedDescription
+            }
+        }
+        .alert(
+            "Unable to Import File",
+            isPresented: Binding(
+                get: { importError != nil },
+                set: { if !$0 { importError = nil } }
+            )
+        ) {
+            Button("OK", role: .cancel) {
+                importError = nil
+            }
+        } message: {
+            Text(importError ?? "Unknown error")
+        }
     }
 }
