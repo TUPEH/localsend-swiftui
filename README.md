@@ -1,3 +1,16 @@
+<p align="center">
+  <img
+    src="assets/localsend-swiftui-logo.jpg"
+    alt="LocalSend SwiftUI"
+    width="180"
+  />
+</p>
+
+<h1 align="center">LocalSend SwiftUI</h1>
+
+<p align="center">
+  A native iOS reimplementation of LocalSend.
+</p>
 # LocalSend
 
 [![CI status][ci-badge]][ci-workflow]
