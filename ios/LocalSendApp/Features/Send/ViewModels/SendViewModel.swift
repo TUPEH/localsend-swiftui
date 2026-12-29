@@ -27,17 +27,39 @@ final class SendViewModel {
             }
         }
 
+        let bookmarkData = try url.bookmarkData(
+            options: .minimalBookmark,
+            includingResourceValuesForKeys: nil,
+            relativeTo: nil
+        )
+
         let values = try url.resourceValues(
             forKeys: [.fileSizeKey]
         )
 
         let file = SelectedFile(
             url: url,
+            bookmarkData: bookmarkData,
             name: url.lastPathComponent,
             size: Int64(values.fileSize ?? 0)
         )
 
         add(file)
+    }
+
+    func resolveURL(
+        from bookmarkData: Data
+    ) throws -> (url: URL, isStale: Bool) {
+        var isStale = false
+
+        let url = try URL(
+            resolvingBookmarkData: bookmarkData,
+            options: [],
+            relativeTo: nil,
+            bookmarkDataIsStale: &isStale
+        )
+
+        return (url, isStale)
     }
 
     func remove(id: UUID) {
