@@ -1,4 +1,3 @@
-
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -6,6 +5,44 @@ struct SendView: View {
     @State private var viewModel = SendViewModel()
     @State private var isImporterPresented = false
     @State private var importError: String?
+    @State private var activeError: ActiveError?
+
+    private enum ActiveError: Identifiable {
+        case importFile(String)
+        case storage(String)
+        case restore(String)
+
+        var id: String {
+            switch self {
+            case .importFile:
+                return "import"
+            case .storage:
+                return "storage"
+            case .restore:
+                return "restore"
+            }
+        }
+
+        var title: String {
+            switch self {
+            case .importFile:
+                return "Unable to Import File"
+            case .storage:
+                return "Storage Error"
+            case .restore:
+                return "Unable to Restore File"
+            }
+        }
+
+        var message: String {
+            switch self {
+            case .importFile(let message),
+                 .storage(let message),
+                 .restore(let message):
+                return message
+            }
+        }
+    }
 
     var body: some View {
         VStack(spacing: 16) {
@@ -84,18 +121,29 @@ struct SendView: View {
                 importError = error.localizedDescription
             }
         }
-        .alert(
-            "Unable to Import File",
-            isPresented: Binding(
-                get: { importError != nil },
-                set: { if !$0 { importError = nil } }
-            )
-        ) {
-            Button("OK", role: .cancel) {
-                importError = nil
+        .onChange(of: importError) {
+            if let importError {
+                activeError = .importFile(importError)
             }
-        } message: {
-            Text(importError ?? "Unknown error")
+        }
+        .onChange(of: viewModel.storageError) {
+            if let error = viewModel.storageError {
+                activeError = .storage(error)
+            }
+        }
+        .onChange(of: viewModel.fileRestoreError) {
+            if let error = viewModel.fileRestoreError {
+                activeError = .restore(error)
+            }
+        }
+        .alert(item: $activeError) { error in
+            Alert(
+                title: Text(error.title),
+                message: Text(error.message),
+                dismissButton: .default(Text("OK")) {
+                    importError = nil
+                }
+            )
         }
     }
 }
