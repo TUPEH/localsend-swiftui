@@ -1,10 +1,15 @@
+
 import Foundation
 import Observation
 
 @Observable
 @MainActor
 final class SendViewModel {
+    private let store: SelectedFileStore?
+
     var selectedFiles: [SelectedFile] = []
+    var storageError: String?
+    var fileRestoreError: String?
 
     var selectedCount: Int {
         selectedFiles.count
@@ -14,8 +19,26 @@ final class SendViewModel {
         selectedFiles.reduce(0) { $0 + $1.size }
     }
 
+    init() {
+        do {
+            let store = try SelectedFileStore()
+            self.store = store
+
+            do {
+                selectedFiles = try store.load()
+                restoreFiles()
+            } catch {
+                storageError = error.localizedDescription
+            }
+        } catch {
+            self.store = nil
+            storageError = error.localizedDescription
+        }
+    }
+
     func add(_ file: SelectedFile) {
         selectedFiles.append(file)
+        saveChanges()
     }
 
     func add(url: URL) throws {
@@ -64,5 +87,59 @@ final class SendViewModel {
 
     func remove(id: UUID) {
         selectedFiles.removeAll { $0.id == id }
+        saveChanges()
+    }
+
+    func restoreFiles() {
+        fileRestoreError = nil
+
+        for index in selectedFiles.indices {
+            guard let bookmarkData = selectedFiles[index].bookmarkData else {
+                continue
+            }
+
+            do {
+                let result = try resolveURL(
+                    from: bookmarkData
+                )
+
+                selectedFiles[index].url = result.url
+
+                if result.isStale {
+                    let hasAccess = result.url.startAccessingSecurityScopedResource()
+
+                    defer {
+                        if hasAccess {
+                            result.url.stopAccessingSecurityScopedResource()
+                        }
+                    }
+
+                    let refreshedBookmark = try result.url.bookmarkData(
+                        options: .minimalBookmark,
+                        includingResourceValuesForKeys: nil,
+                        relativeTo: nil
+                    )
+
+                    selectedFiles[index].bookmarkData = refreshedBookmark
+                }
+            } catch {
+                fileRestoreError = error.localizedDescription
+            }
+        }
+
+        saveChanges()
+    }
+
+    private func saveChanges() {
+        guard let store else {
+            return
+        }
+
+        do {
+            try store.save(selectedFiles)
+            storageError = nil
+        } catch {
+            storageError = error.localizedDescription
+        }
     }
 }

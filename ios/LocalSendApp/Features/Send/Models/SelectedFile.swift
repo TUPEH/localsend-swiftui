@@ -1,6 +1,6 @@
 import Foundation
 
-struct SelectedFile: Identifiable {
+struct SelectedFile: Identifiable, Codable {
     let id: UUID
     var url: URL?
     var bookmarkData: Data?
