@@ -1,5 +1,4 @@
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct SendView: View {
     @State private var viewModel = SendViewModel()
@@ -66,7 +65,9 @@ struct SendView: View {
                 ContentUnavailableView(
                     "No Files Selected",
                     systemImage: "doc",
-                    description: Text("Selected files will appear here.")
+                    description: Text(
+                        "Selected files will appear here."
+                    )
                 )
             } else {
                 List {
@@ -91,7 +92,10 @@ struct SendView: View {
                             Button(role: .destructive) {
                                 viewModel.remove(id: file.id)
                             } label: {
-                                Label("Delete", systemImage: "trash")
+                                Label(
+                                    "Delete",
+                                    systemImage: "trash"
+                                )
                             }
                         }
                     }
@@ -109,12 +113,22 @@ struct SendView: View {
         ) { result in
             switch result {
             case .success(let urls):
+                var errors: [String] = []
+
                 for url in urls {
                     do {
                         try viewModel.add(url: url)
                     } catch {
-                        importError = error.localizedDescription
+                        errors.append(
+                            "\(url.lastPathComponent): \(error.localizedDescription)"
+                        )
                     }
+                }
+
+                if !errors.isEmpty {
+                    importError = errors.joined(
+                        separator: "\n\n"
+                    )
                 }
 
             case .failure(let error):
@@ -136,14 +150,36 @@ struct SendView: View {
                 activeError = .restore(error)
             }
         }
+        .onAppear {
+            if let error = viewModel.storageError {
+                activeError = .storage(error)
+            } else if let error = viewModel.fileRestoreError {
+                activeError = .restore(error)
+            }
+        }
         .alert(item: $activeError) { error in
             Alert(
                 title: Text(error.title),
                 message: Text(error.message),
                 dismissButton: .default(Text("OK")) {
-                    importError = nil
+                    clearError(for: error)
                 }
             )
         }
+    }
+
+    private func clearError(for error: ActiveError) {
+        switch error {
+        case .importFile:
+            importError = nil
+
+        case .storage:
+            viewModel.storageError = nil
+
+        case .restore:
+            viewModel.fileRestoreError = nil
+        }
+
+        activeError = nil
     }
 }

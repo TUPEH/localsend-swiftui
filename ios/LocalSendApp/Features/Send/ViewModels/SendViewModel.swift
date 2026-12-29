@@ -1,4 +1,3 @@
-
 import Foundation
 import Observation
 
@@ -93,6 +92,8 @@ final class SendViewModel {
     func restoreFiles() {
         fileRestoreError = nil
 
+        var errors: [String] = []
+
         for index in selectedFiles.indices {
             guard let bookmarkData = selectedFiles[index].bookmarkData else {
                 continue
@@ -106,7 +107,8 @@ final class SendViewModel {
                 selectedFiles[index].url = result.url
 
                 if result.isStale {
-                    let hasAccess = result.url.startAccessingSecurityScopedResource()
+                    let hasAccess = result.url
+                        .startAccessingSecurityScopedResource()
 
                     defer {
                         if hasAccess {
@@ -123,8 +125,16 @@ final class SendViewModel {
                     selectedFiles[index].bookmarkData = refreshedBookmark
                 }
             } catch {
-                fileRestoreError = error.localizedDescription
+                errors.append(
+                    "\(selectedFiles[index].name): \(error.localizedDescription)"
+                )
             }
+        }
+
+        if !errors.isEmpty {
+            fileRestoreError = errors.joined(
+                separator: "\n\n"
+            )
         }
 
         saveChanges()

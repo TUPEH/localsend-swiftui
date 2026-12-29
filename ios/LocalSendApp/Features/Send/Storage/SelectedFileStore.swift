@@ -12,17 +12,20 @@ final class SelectedFileStore {
         }
 
         fileURL = directory.appendingPathComponent(
-            "selected-files.json"
+            "selected-files.json",
+            isDirectory: false
         )
     }
 
     func save(_ files: [SelectedFile]) throws {
         let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+
         let data = try encoder.encode(files)
 
         try data.write(
             to: fileURL,
-            options: .atomic
+            options: [.atomic, .completeFileProtectionUnlessOpen]
         )
     }
 
@@ -33,7 +36,11 @@ final class SelectedFileStore {
             return []
         }
 
-        let data = try Data(contentsOf: fileURL)
+        let data = try Data(
+            contentsOf: fileURL,
+            options: [.mappedIfSafe]
+        )
+
         let decoder = JSONDecoder()
 
         return try decoder.decode(
