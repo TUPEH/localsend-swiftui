@@ -89,21 +89,44 @@ struct SendView: View {
                     )
                 )
             } else {
+                if viewModel.selectedFiles.contains(where: {
+                    if case .unavailable = $0.availability {
+                        return true
+                    }
+                    return false
+                }) {
+                    Label {
+                        Text(
+                            "Some files are unavailable. Remove or reselect them before sending."
+                        )
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+
                 List {
                     ForEach(viewModel.selectedFiles) { file in
-                        HStack {
-                            Image(systemName: "doc")
-                                .foregroundStyle(.secondary)
+                        HStack(alignment: .top, spacing: 12) {
+                            Image(systemName: fileIcon(for: file))
+                                .foregroundStyle(fileColor(for: file))
 
-                            VStack(alignment: .leading) {
+                            VStack(alignment: .leading, spacing: 4) {
                                 Text(file.name)
                                     .font(.body)
 
                                 Text("\(file.size) bytes")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
+
+                                availabilityView(for: file)
                             }
+
+                            Spacer(minLength: 0)
                         }
+                        .padding(.vertical, 4)
                         .swipeActions(
                             edge: .trailing,
                             allowsFullSwipe: true
@@ -184,6 +207,66 @@ struct SendView: View {
                     clearError(for: error)
                 }
             )
+        }
+    }
+
+    @ViewBuilder
+    private func availabilityView(
+        for file: SelectedFile
+    ) -> some View {
+        switch file.availability {
+        case .available:
+            Label(
+                "Available",
+                systemImage: "checkmark.circle.fill"
+            )
+            .font(.caption)
+            .foregroundStyle(.green)
+
+        case .unknown:
+            Label(
+                "Availability not verified",
+                systemImage: "questionmark.circle.fill"
+            )
+            .font(.caption)
+            .foregroundStyle(.orange)
+
+        case .unavailable(let reason):
+            VStack(alignment: .leading, spacing: 2) {
+                Label(
+                    "File unavailable",
+                    systemImage: "exclamationmark.circle.fill"
+                )
+                .font(.caption)
+                .foregroundStyle(.red)
+
+                Text(reason)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func fileIcon(for file: SelectedFile) -> String {
+        switch file.availability {
+        case .available:
+            return "doc"
+        case .unknown:
+            return "doc.questionmark"
+        case .unavailable:
+            return "doc.badge.exclamationmark"
+        }
+    }
+
+    private func fileColor(for file: SelectedFile) -> Color {
+        switch file.availability {
+        case .available:
+            return .secondary
+        case .unknown:
+            return .orange
+        case .unavailable:
+            return .red
         }
     }
 

@@ -9,16 +9,18 @@ final class SendViewModel {
     var selectedFiles: [SelectedFile] = []
     var storageError: String?
     var fileRestoreError: String?
-  
+
     var transferState: TransferState = .idle
 
     var discoveredDevices: [DiscoveredDevice] = []
-
     var selectedDevice: DiscoveredDevice?
 
     var canSend: Bool {
         !selectedFiles.isEmpty &&
-        selectedDevice != nil
+        selectedDevice != nil &&
+        selectedFiles.allSatisfy {
+            $0.availability == .available
+        }
     }
 
     func selectDevice(_ device: DiscoveredDevice) {
@@ -56,6 +58,10 @@ final class SendViewModel {
     }
 
     func add(url: URL) throws {
+        guard !containsFile(at: url) else {
+            return
+        }
+
         let hasAccess = url.startAccessingSecurityScopedResource()
 
         defer {
@@ -78,10 +84,46 @@ final class SendViewModel {
             url: url,
             bookmarkData: bookmarkData,
             name: url.lastPathComponent,
-            size: Int64(values.fileSize ?? 0)
+            size: Int64(values.fileSize ?? 0),
+            availability: .available
         )
 
         add(file)
+    }
+
+    private func containsFile(at url: URL) -> Bool {
+        let targetPath = url.standardizedFileURL.path
+
+        for file in selectedFiles {
+            var existingURL: URL?
+
+            if let savedURL = file.url {
+                if (try? savedURL.checkResourceIsReachable()) == true {
+                    existingURL = savedURL
+                }
+            }
+
+            if existingURL == nil,
+               let bookmarkData = file.bookmarkData {
+                existingURL = try? resolveURL(
+                    from: bookmarkData
+                ).url
+            }
+
+            if existingURL == nil {
+                existingURL = file.url
+            }
+
+            guard let existingURL else {
+                continue
+            }
+
+            if existingURL.standardizedFileURL.path == targetPath {
+                return true
+            }
+        }
+
+        return false
     }
 
     func resolveURL(
@@ -110,36 +152,13 @@ final class SendViewModel {
         var errors: [String] = []
 
         for index in selectedFiles.indices {
-            guard let bookmarkData = selectedFiles[index].bookmarkData else {
-                continue
-            }
-
             do {
-                let result = try resolveURL(
-                    from: bookmarkData
+                try restoreFile(at: index)
+            } catch {
+                selectedFiles[index].availability = .unavailable(
+                    error.localizedDescription
                 )
 
-                selectedFiles[index].url = result.url
-
-                if result.isStale {
-                    let hasAccess = result.url
-                        .startAccessingSecurityScopedResource()
-
-                    defer {
-                        if hasAccess {
-                            result.url.stopAccessingSecurityScopedResource()
-                        }
-                    }
-
-                    let refreshedBookmark = try result.url.bookmarkData(
-                        options: .minimalBookmark,
-                        includingResourceValuesForKeys: nil,
-                        relativeTo: nil
-                    )
-
-                    selectedFiles[index].bookmarkData = refreshedBookmark
-                }
-            } catch {
                 errors.append(
                     "\(selectedFiles[index].name): \(error.localizedDescription)"
                 )
@@ -153,6 +172,52 @@ final class SendViewModel {
         }
 
         saveChanges()
+    }
+
+    private func restoreFile(at index: Int) throws {
+        let fileURL: URL
+        var isStale = false
+
+        if let bookmarkData = selectedFiles[index].bookmarkData {
+            let result = try resolveURL(
+                from: bookmarkData
+            )
+
+            fileURL = result.url
+            isStale = result.isStale
+        } else if let existingURL = selectedFiles[index].url {
+            fileURL = existingURL
+        } else {
+            throw CocoaError(.fileReadNoSuchFile)
+        }
+
+        let hasAccess = fileURL.startAccessingSecurityScopedResource()
+
+        defer {
+            if hasAccess {
+                fileURL.stopAccessingSecurityScopedResource()
+            }
+        }
+
+        selectedFiles[index].url = fileURL
+
+        let isReachable = try fileURL.checkResourceIsReachable()
+
+        guard isReachable else {
+            throw CocoaError(.fileReadNoSuchFile)
+        }
+
+        if isStale {
+            let refreshedBookmark = try fileURL.bookmarkData(
+                options: .minimalBookmark,
+                includingResourceValuesForKeys: nil,
+                relativeTo: nil
+            )
+
+            selectedFiles[index].bookmarkData = refreshedBookmark
+        }
+
+        selectedFiles[index].availability = .available
     }
 
     private func saveChanges() {
@@ -172,7 +237,7 @@ final class SendViewModel {
         guard canSend else {
             return
         }
-    
+
         transferState = .preparing
     }
 }
