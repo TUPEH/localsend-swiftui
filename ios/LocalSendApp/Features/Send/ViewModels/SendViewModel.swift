@@ -95,30 +95,18 @@ final class SendViewModel {
         let targetPath = url.standardizedFileURL.path
 
         for file in selectedFiles {
-            var existingURL: URL?
-
-            if let savedURL = file.url {
-                if (try? savedURL.checkResourceIsReachable()) == true {
-                    existingURL = savedURL
-                }
+            // Resolve the bookmark first, without probing file accessibility.
+            if let bookmarkData = file.bookmarkData,
+               let resolvedURL = try? resolveURL(
+                   from: bookmarkData
+               ).url,
+               resolvedURL.standardizedFileURL.path == targetPath {
+                return true
             }
 
-            if existingURL == nil,
-               let bookmarkData = file.bookmarkData {
-                existingURL = try? resolveURL(
-                    from: bookmarkData
-                ).url
-            }
-
-            if existingURL == nil {
-                existingURL = file.url
-            }
-
-            guard let existingURL else {
-                continue
-            }
-
-            if existingURL.standardizedFileURL.path == targetPath {
+            // Fall back to the URL currently stored in the model.
+            if let savedURL = file.url,
+               savedURL.standardizedFileURL.path == targetPath {
                 return true
             }
         }
