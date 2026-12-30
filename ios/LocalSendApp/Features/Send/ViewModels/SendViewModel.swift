@@ -9,6 +9,21 @@ final class SendViewModel {
     var selectedFiles: [SelectedFile] = []
     var storageError: String?
     var fileRestoreError: String?
+  
+    var transferState: TransferState = .idle
+
+    var discoveredDevices: [DiscoveredDevice] = []
+
+    var selectedDevice: DiscoveredDevice?
+
+    var canSend: Bool {
+        !selectedFiles.isEmpty &&
+        selectedDevice != nil
+    }
+
+    func selectDevice(_ device: DiscoveredDevice) {
+        selectedDevice = device
+    }
 
     var selectedCount: Int {
         selectedFiles.count
@@ -151,5 +166,13 @@ final class SendViewModel {
         } catch {
             storageError = error.localizedDescription
         }
+    }
+
+    func prepareToSend() {
+        guard canSend else {
+            return
+        }
+    
+        transferState = .preparing
     }
 }

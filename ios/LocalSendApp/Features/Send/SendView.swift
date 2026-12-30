@@ -59,6 +59,25 @@ struct SendView: View {
                 Label("Select Files", systemImage: "plus")
             }
 
+            Button {
+                viewModel.prepareToSend()
+            } label: {
+                Label("Send Files", systemImage: "paperplane.fill")
+            }
+            .disabled(!viewModel.canSend)
+
+            TransferStatusView(
+                state: viewModel.transferState
+            )
+
+            DeviceSelectionView(
+                devices: viewModel.discoveredDevices,
+                selectedDevice: viewModel.selectedDevice,
+                onSelect: { device in
+                    viewModel.selectDevice(device)
+                }
+            )
+
             Divider()
 
             if viewModel.selectedFiles.isEmpty {
