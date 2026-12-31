@@ -37,7 +37,7 @@ struct RootTabView: View {
                 }
             }
 
-            Tab("Settings", systemImage: "gearshape", value: .settings) {
+            Tab("Settings", systemImage: "gear", value: .settings) {
                 NavigationStack {
                     SettingsView()
                 }
