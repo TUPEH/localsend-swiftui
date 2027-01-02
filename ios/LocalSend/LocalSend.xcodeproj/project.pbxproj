@@ -392,6 +392,7 @@
 				INFOPLIST_KEY_CFBundleShortVersionString = "";
 				"INFOPLIST_KEY_CFBundleShortVersionString[arch=*]" = "$(MARKETING_VERSION)";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription = "LocalSend uses your local network to discover nearby devices and transfer files.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -429,6 +430,7 @@
 				INFOPLIST_KEY_CFBundleShortVersionString = "";
 				"INFOPLIST_KEY_CFBundleShortVersionString[arch=*]" = "$(MARKETING_VERSION)";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription = "LocalSend uses your local network to discover nearby devices and transfer files.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
