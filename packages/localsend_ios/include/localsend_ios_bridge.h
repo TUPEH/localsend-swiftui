@@ -7,22 +7,34 @@
 extern "C" {
 #endif
 
+/// Native identity returned by the Rust bridge.
+///
+/// All string fields are UTF-8 and NUL-terminated.
+/// The bridge owns these buffers until they are released
+/// with localsend_ios_identity_free().
+typedef struct LocalSendIdentity {
+    char *certificate_pem;
+    char *private_key_pem;
+    char *fingerprint;
+} LocalSendIdentity;
+
 /// Returns the native bridge ABI version.
 uint32_t localsend_ios_bridge_abi_version(void);
 
 /// Generates a new LocalSend device identity.
 ///
-/// Returns a JSON string containing the certificate,
-/// private key and fingerprint.
+/// On success, returns a pointer to a bridge-owned identity.
+/// On failure, returns NULL.
 ///
-/// Returns NULL if generation fails.
-char *localsend_ios_generate_identity(void);
+/// The returned identity must be released exactly once
+/// with localsend_ios_identity_free().
+LocalSendIdentity *localsend_ios_generate_identity(void);
 
-/// Releases a string returned by this bridge.
+/// Securely releases an identity returned by this bridge.
 ///
-/// Pass only a pointer returned by this bridge.
-/// Do not release the same pointer more than once.
-void localsend_ios_bridge_string_free(char *value);
+/// Accepts NULL. Do not pass arbitrary pointers or release
+/// the same identity more than once.
+void localsend_ios_identity_free(LocalSendIdentity *identity);
 
 #ifdef __cplusplus
 }
