@@ -33,8 +33,11 @@ pub extern "C" fn localsend_ios_generate_identity() -> *mut LocalSendIdentity {
 
         // CString owns each buffer until ownership is transferred below.
         let certificate = CString::new(identity.certificate_pem).ok()?;
-        let private_key = CString::new(private_key_pem.as_bytes()).ok()?;
         let fingerprint = CString::new(identity.fingerprint).ok()?;
+
+        // Create the private-key buffer last, so no later
+        // fallible string conversion can drop it without zeroization.
+        let private_key = CString::new(private_key_pem.as_bytes()).ok()?;
 
         // Transfer ownership to the returned C-compatible structure.
         let bridge_identity = LocalSendIdentity {
