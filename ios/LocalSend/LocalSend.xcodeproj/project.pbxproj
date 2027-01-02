@@ -19,6 +19,8 @@
 		3091C91630E6A0C300B2E40A /* DiscoveredDevice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3091C8FD30E6A0C100B2E40A /* DiscoveredDevice.swift */; };
 		3091C91730E6A0C300B2E40A /* SelectedFileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3091C90130E6A0C100B2E40A /* SelectedFileStore.swift */; };
 		3091C91830E6A0C300B2E40A /* SendViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3091C90330E6A0C100B2E40A /* SendViewModel.swift */; };
+    A100000130E6A0C300B2E40A /* SendItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000330E6A0C100B2E40A /* SendItem.swift */; };
+    A100000230E6A0C300B2E40A /* SendItemStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000430E6A0C100B2E40A /* SendItemStore.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -30,6 +32,8 @@
 		3091C8FE30E6A0C100B2E40A /* SelectedFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectedFile.swift; sourceTree = "<group>"; };
 		3091C8FF30E6A0C100B2E40A /* TransferState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferState.swift; sourceTree = "<group>"; };
 		3091C90130E6A0C100B2E40A /* SelectedFileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectedFileStore.swift; sourceTree = "<group>"; };
+    A100000330E6A0C100B2E40A /* SendItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SendItem.swift; sourceTree = "<group>"; };
+    A100000430E6A0C100B2E40A /* SendItemStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SendItemStore.swift; sourceTree = "<group>"; };
 		3091C90330E6A0C100B2E40A /* SendViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SendViewModel.swift; sourceTree = "<group>"; };
 		3091C90530E6A0C100B2E40A /* DeviceSelectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceSelectionView.swift; sourceTree = "<group>"; };
 		3091C90630E6A0C100B2E40A /* TransferStatusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferStatusView.swift; sourceTree = "<group>"; };
@@ -96,6 +100,8 @@
 			children = (
 				3091C8FD30E6A0C100B2E40A /* DiscoveredDevice.swift */,
 				3091C8FE30E6A0C100B2E40A /* SelectedFile.swift */,
+        A100000330E6A0C100B2E40A /* 
+          SendItem.swift */,
 				3091C8FF30E6A0C100B2E40A /* TransferState.swift */,
 			);
 			path = Models;
@@ -105,6 +111,7 @@
 			isa = PBXGroup;
 			children = (
 				3091C90130E6A0C100B2E40A /* SelectedFileStore.swift */,
+        A100000430E6A0C100B2E40A /* SendItemStore.swift */,
 			);
 			path = Storage;
 			sourceTree = "<group>";
@@ -242,6 +249,8 @@
 				3091C91630E6A0C300B2E40A /* DiscoveredDevice.swift in Sources */,
 				3091C91730E6A0C300B2E40A /* SelectedFileStore.swift in Sources */,
 				3091C91830E6A0C300B2E40A /* SendViewModel.swift in Sources */,
+        A100000130E6A0C300B2E40A /* SendItem.swift in Sources */,
+        A100000230E6A0C300B2E40A /* SendItemStore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
