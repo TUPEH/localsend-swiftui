@@ -4,22 +4,78 @@ import Observation
 @Observable
 @MainActor
 final class SendViewModel {
-    private let store: SelectedFileStore?
 
-    var selectedFiles: [SelectedFile] = []
+    private var legacyStore: SelectedFileStore?
+    private var sendItemStore: SendItemStore?
+
+    /// Unified queue for all outgoing content.
+    var sendItems: [SendItem] = []
+
+    /// Compatibility view for the existing Send UI.
+    var selectedFiles: [SelectedFile] {
+        sendItems.compactMap { item in
+            if case .file(let file) = item.content {
+                return file
+            }
+            return nil
+        }
+    }
+
     var storageError: String?
     var fileRestoreError: String?
-
     var transferState: TransferState = .idle
 
     var discoveredDevices: [DiscoveredDevice] = []
     var selectedDevice: DiscoveredDevice?
 
     var canSend: Bool {
-        !selectedFiles.isEmpty &&
+        !sendItems.isEmpty &&
         selectedDevice != nil &&
-        selectedFiles.allSatisfy {
-            $0.availability == .available
+        sendItems.allSatisfy { item in
+            if case .file(let file) = item.content {
+                return file.availability == .available
+            }
+            return true
+        }
+    }
+
+    var selectedCount: Int {
+        sendItems.count
+    }
+
+    var totalSize: Int64 {
+        sendItems.reduce(0) { $0 + $1.size }
+    }
+
+    init() {
+        do {
+            let legacy = try SelectedFileStore()
+            let unified = try SendItemStore()
+
+            legacyStore = legacy
+            sendItemStore = unified
+
+            if unified.exists {
+                // Load the unified queue.
+                sendItems = try unified.load()
+            } else {
+                // Migrate existing files without changing their IDs.
+                let oldFiles = try legacy.load()
+
+                sendItems = oldFiles.map { file in
+                    SendItem(
+                        id: file.id,
+                        content: .file(file)
+                    )
+                }
+
+                try unified.save(sendItems)
+            }
+
+            restoreFiles()
+
+        } catch {
+            storageError = error.localizedDescription
         }
     }
 
@@ -27,33 +83,20 @@ final class SendViewModel {
         selectedDevice = device
     }
 
-    var selectedCount: Int {
-        selectedFiles.count
-    }
-
-    var totalSize: Int64 {
-        selectedFiles.reduce(0) { $0 + $1.size }
-    }
-
-    init() {
-        do {
-            let store = try SelectedFileStore()
-            self.store = store
-
-            do {
-                selectedFiles = try store.load()
-                restoreFiles()
-            } catch {
-                storageError = error.localizedDescription
-            }
-        } catch {
-            self.store = nil
-            storageError = error.localizedDescription
-        }
-    }
+    // MARK: - Adding content
 
     func add(_ file: SelectedFile) {
-        selectedFiles.append(file)
+        guard !containsFile(at: file.url) else {
+            return
+        }
+
+        sendItems.append(
+            SendItem(
+                id: file.id,
+                content: .file(file)
+            )
+        )
+
         saveChanges()
     }
 
@@ -91,11 +134,27 @@ final class SendViewModel {
         add(file)
     }
 
-    private func containsFile(at url: URL) -> Bool {
+    // MARK: - Removing content
+
+    func remove(id: UUID) {
+        sendItems.removeAll { $0.id == id }
+        saveChanges()
+    }
+
+    // MARK: - File restoration
+
+    private func containsFile(at url: URL?) -> Bool {
+        guard let url else {
+            return false
+        }
+
         let targetPath = url.standardizedFileURL.path
 
-        for file in selectedFiles {
-            // Resolve the bookmark first, without probing file accessibility.
+        for item in sendItems {
+            guard case .file(let file) = item.content else {
+                continue
+            }
+
             if let bookmarkData = file.bookmarkData,
                let resolvedURL = try? resolveURL(
                    from: bookmarkData
@@ -104,7 +163,6 @@ final class SendViewModel {
                 return true
             }
 
-            // Fall back to the URL currently stored in the model.
             if let savedURL = file.url,
                savedURL.standardizedFileURL.path == targetPath {
                 return true
@@ -129,26 +187,31 @@ final class SendViewModel {
         return (url, isStale)
     }
 
-    func remove(id: UUID) {
-        selectedFiles.removeAll { $0.id == id }
-        saveChanges()
-    }
-
     func restoreFiles() {
         fileRestoreError = nil
 
         var errors: [String] = []
 
-        for index in selectedFiles.indices {
+        for index in sendItems.indices {
+            guard case .file = sendItems[index].content else {
+                continue
+            }
+
             do {
                 try restoreFile(at: index)
             } catch {
-                selectedFiles[index].availability = .unavailable(
+                guard case .file(var file) = sendItems[index].content else {
+                    continue
+                }
+
+                file.availability = .unavailable(
                     error.localizedDescription
                 )
 
+                sendItems[index].content = .file(file)
+
                 errors.append(
-                    "\(selectedFiles[index].name): \(error.localizedDescription)"
+                    "\(file.name): \(error.localizedDescription)"
                 )
             }
         }
@@ -163,18 +226,24 @@ final class SendViewModel {
     }
 
     private func restoreFile(at index: Int) throws {
+        guard case .file(var file) = sendItems[index].content else {
+            return
+        }
+
         let fileURL: URL
         var isStale = false
 
-        if let bookmarkData = selectedFiles[index].bookmarkData {
+        if let bookmarkData = file.bookmarkData {
             let result = try resolveURL(
                 from: bookmarkData
             )
 
             fileURL = result.url
             isStale = result.isStale
-        } else if let existingURL = selectedFiles[index].url {
+
+        } else if let existingURL = file.url {
             fileURL = existingURL
+
         } else {
             throw CocoaError(.fileReadNoSuchFile)
         }
@@ -187,7 +256,7 @@ final class SendViewModel {
             }
         }
 
-        selectedFiles[index].url = fileURL
+        file.url = fileURL
 
         let isReachable = try fileURL.checkResourceIsReachable()
 
@@ -196,30 +265,34 @@ final class SendViewModel {
         }
 
         if isStale {
-            let refreshedBookmark = try fileURL.bookmarkData(
+            file.bookmarkData = try fileURL.bookmarkData(
                 options: .minimalBookmark,
                 includingResourceValuesForKeys: nil,
                 relativeTo: nil
             )
-
-            selectedFiles[index].bookmarkData = refreshedBookmark
         }
 
-        selectedFiles[index].availability = .available
+        file.availability = .available
+        sendItems[index].content = .file(file)
     }
 
-    private func saveChanges() {
-        guard let store else {
-            return
-        }
+    // MARK: - Persistence
 
+    private func saveChanges() {
         do {
-            try store.save(selectedFiles)
+            try sendItemStore?.save(sendItems)
+
+            // Keep the legacy file store compatible with the current app.
+            try legacyStore?.save(selectedFiles)
+
             storageError = nil
+
         } catch {
             storageError = error.localizedDescription
         }
     }
+
+    // MARK: - Transfer
 
     func prepareToSend() {
         guard canSend else {
