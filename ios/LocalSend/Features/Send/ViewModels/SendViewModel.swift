@@ -79,6 +79,8 @@ final class SendViewModel {
         }
     }
 
+    // MARK: - Device selection
+
     func selectDevice(_ device: DiscoveredDevice) {
         selectedDevice = device
     }
@@ -134,6 +136,103 @@ final class SendViewModel {
         add(file)
     }
 
+    func addText(_ value: String) {
+        guard !value.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        ).isEmpty else {
+            return
+        }
+
+        sendItems.append(
+            SendItem(content: .text(value))
+        )
+
+        saveChanges()
+    }
+
+    func addClipboardText(_ value: String) {
+        guard !value.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        ).isEmpty else {
+            return
+        }
+
+        sendItems.append(
+            SendItem(content: .clipboardText(value))
+        )
+
+        saveChanges()
+    }
+
+    func addImage(url: URL) throws {
+        guard !containsFile(at: url) else {
+            return
+        }
+
+        let hasAccess = url.startAccessingSecurityScopedResource()
+
+        defer {
+            if hasAccess {
+                url.stopAccessingSecurityScopedResource()
+            }
+        }
+
+        let bookmarkData = try url.bookmarkData(
+            options: .minimalBookmark,
+            includingResourceValuesForKeys: nil,
+            relativeTo: nil
+        )
+
+        let values = try url.resourceValues(
+            forKeys: [.fileSizeKey]
+        )
+
+        let media = StoredMedia(
+            url: url,
+            bookmarkData: bookmarkData,
+            name: url.lastPathComponent,
+            size: Int64(values.fileSize ?? 0)
+        )
+
+        sendItems.append(
+            SendItem(content: .image(media))
+        )
+
+        saveChanges()
+    }
+
+    func addFolder(url: URL) throws {
+        guard !containsFile(at: url) else {
+            return
+        }
+
+        let hasAccess = url.startAccessingSecurityScopedResource()
+
+        defer {
+            if hasAccess {
+                url.stopAccessingSecurityScopedResource()
+            }
+        }
+
+        let bookmarkData = try url.bookmarkData(
+            options: .minimalBookmark,
+            includingResourceValuesForKeys: nil,
+            relativeTo: nil
+        )
+
+        let folder = SelectedFolder(
+            url: url,
+            bookmarkData: bookmarkData,
+            name: url.lastPathComponent
+        )
+
+        sendItems.append(
+            SendItem(content: .folder(folder))
+        )
+
+        saveChanges()
+    }
+
     // MARK: - Removing content
 
     func remove(id: UUID) {
@@ -151,11 +250,27 @@ final class SendViewModel {
         let targetPath = url.standardizedFileURL.path
 
         for item in sendItems {
-            guard case .file(let file) = item.content else {
+            let savedURL: URL?
+            let bookmarkData: Data?
+
+            switch item.content {
+            case .file(let file):
+                savedURL = file.url
+                bookmarkData = file.bookmarkData
+
+            case .image(let media), .clipboardImage(let media):
+                savedURL = media.url
+                bookmarkData = media.bookmarkData
+
+            case .folder(let folder):
+                savedURL = folder.url
+                bookmarkData = folder.bookmarkData
+
+            case .text, .clipboardText:
                 continue
             }
 
-            if let bookmarkData = file.bookmarkData,
+            if let bookmarkData,
                let resolvedURL = try? resolveURL(
                    from: bookmarkData
                ).url,
@@ -163,7 +278,7 @@ final class SendViewModel {
                 return true
             }
 
-            if let savedURL = file.url,
+            if let savedURL,
                savedURL.standardizedFileURL.path == targetPath {
                 return true
             }
